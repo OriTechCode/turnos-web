@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/layout/Navbar";
+import { Sidebar } from "@/components/layout/Sidebar";
 import { useAuthStore } from "@/lib/auth/auth.store";
 import { getMe } from "@/lib/api/auth";
 
@@ -37,9 +38,14 @@ export default function AuthedLayout({ children }: { children: React.ReactNode }
   if (!token) return null;
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen flex flex-col bg-muted/40">
       <Navbar />
-      <main className="p-6">{children}</main>
+      <div className="flex flex-1">
+        <Sidebar />
+        <main className="flex-1 p-6 overflow-auto h-[calc(100vh-64px)]">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

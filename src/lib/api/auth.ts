@@ -8,6 +8,13 @@ export async function login(email: string, password: string) {
   return token as string;
 }
 
+export async function register(email: string, password: string) {
+  const { data } = await api.post("/auth/register", { email, password });
+  const token = data.accessToken ?? data.token;
+  if (!token) throw new Error("Register response sin accessToken/token");
+  return token as string;
+}
+
 export async function getMe() {
   const { data } = await api.get<JwtMe>("/auth/me");
   return data;
