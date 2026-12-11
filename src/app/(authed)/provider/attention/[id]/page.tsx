@@ -350,7 +350,15 @@ export default function AttentionWorkspacePage() {
               <Badge
                 variant={appointment.status === "COMPLETED" ? "secondary" : "default"}
               >
-                {appointment.status === "COMPLETED" ? "Atendido" : appointment.status}
+                {appointment.status === "COMPLETED"
+                  ? "Atendido"
+                  : appointment.status === "CONFIRMED"
+                    ? "Confirmado"
+                    : appointment.status === "CANCELLED"
+                      ? "Cancelado"
+                      : appointment.status === "NO_SHOW"
+                        ? "Ausente"
+                        : appointment.status}
               </Badge>
               {appointment.modality === "VIRTUAL" ? (
                 <Badge className="bg-teal-600 text-white gap-1">
