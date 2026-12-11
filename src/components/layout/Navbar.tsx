@@ -20,6 +20,15 @@ export function Navbar() {
         ? "/provider/agenda"
         : "/client/booking";
 
+  const roleLabel =
+    me?.role === "ADMIN"
+      ? "Administrador"
+      : me?.role === "PROVIDER"
+        ? "Profesional"
+        : me?.role === "CLIENT"
+          ? "Paciente"
+          : "";
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 print:hidden">
       <div className="flex h-16 items-center justify-between px-6">
@@ -33,7 +42,7 @@ export function Navbar() {
 
             <div className="hidden sm:flex flex-col items-end text-sm">
               <span className="font-medium leading-none">{me.email}</span>
-              <span className="text-xs text-muted-foreground mt-1">{me.role}</span>
+              <span className="text-xs text-muted-foreground mt-1">{roleLabel}</span>
             </div>
 
             <Button
