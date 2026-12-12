@@ -100,18 +100,18 @@ export default function ServicesPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto py-6">
-      <div className="flex items-center justify-between mb-8">
+    <div className="max-w-4xl mx-auto py-4 sm:py-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Mis Servicios</h1>
-          <p className="text-muted-foreground mt-2">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Mis Servicios</h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1 sm:mt-2">
             Configurá los servicios médicos, aranceles y si admiten teleconsulta.
           </p>
         </div>
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button>
+            <Button className="w-full sm:w-auto">
               <Plus className="mr-2 h-4 w-4" />
               Nuevo Servicio
             </Button>
@@ -135,7 +135,7 @@ export default function ServicesPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-2">
                   <Label htmlFor="durationMinutes">Duración (min)</Label>
                   <Input
@@ -243,7 +243,7 @@ export default function ServicesPage() {
                   )}
                 </div>
 
-                <div className="flex justify-end gap-2 pt-2 border-t">
+                <div className="flex flex-wrap justify-end gap-2 pt-2 border-t">
                   <Button
                     variant="outline"
                     size="sm"

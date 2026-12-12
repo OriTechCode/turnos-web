@@ -108,8 +108,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-muted/40 p-6">
-      <div className="absolute top-6 left-6">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-muted/40 p-4 sm:p-6 gap-6">
+      <div className="md:absolute md:top-6 md:left-6">
         <BrandLogo size="lg" />
       </div>
 

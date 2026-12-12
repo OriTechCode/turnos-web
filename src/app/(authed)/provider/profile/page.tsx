@@ -325,7 +325,7 @@ export default function ProfilePage() {
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label className="text-xs text-muted-foreground">
                   Dibujá tu firma aquí (mouse o pantalla táctil)
                 </Label>

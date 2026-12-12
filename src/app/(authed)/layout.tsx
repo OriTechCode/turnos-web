@@ -15,6 +15,7 @@ export default function AuthedLayout({ children }: { children: React.ReactNode }
   const logout = useAuthStore((s) => s.logout);
 
   const [loading, setLoading] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     async function boot() {
@@ -39,10 +40,13 @@ export default function AuthedLayout({ children }: { children: React.ReactNode }
 
   return (
     <div className="min-h-screen flex flex-col bg-muted/40">
-      <Navbar />
-      <div className="flex flex-1">
-        <Sidebar />
-        <main className="flex-1 p-6 overflow-auto h-[calc(100vh-64px)]">
+      <Navbar onMenuClick={() => setMobileMenuOpen((v) => !v)} />
+      <div className="flex flex-1 min-w-0">
+        <Sidebar
+          mobileOpen={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+        />
+        <main className="flex-1 min-w-0 p-4 sm:p-6 overflow-x-hidden md:overflow-y-auto md:h-[calc(100vh-64px)]">
           {children}
         </main>
       </div>

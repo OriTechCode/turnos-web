@@ -154,7 +154,7 @@ export default function DashboardPage() {
 
       {/* Barra de filtros para métricas y exportación */}
       <Card>
-        <CardContent className="p-4 flex flex-wrap items-end gap-4">
+        <CardContent className="p-4 grid grid-cols-1 sm:flex sm:flex-wrap items-end gap-3 sm:gap-4">
           <div className="space-y-1">
             <Label className="text-xs flex items-center gap-1">
               <Filter className="h-3 w-3" /> Desde
@@ -163,7 +163,7 @@ export default function DashboardPage() {
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="h-9 w-40 text-xs"
+              className="h-9 w-full sm:w-40 text-xs"
             />
           </div>
           <div className="space-y-1">
@@ -172,7 +172,7 @@ export default function DashboardPage() {
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="h-9 w-40 text-xs"
+              className="h-9 w-full sm:w-40 text-xs"
             />
           </div>
           <div className="space-y-1">
@@ -180,7 +180,7 @@ export default function DashboardPage() {
             <select
               value={exportStatus}
               onChange={(e) => setExportStatus(e.target.value)}
-              className="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-9 w-full sm:w-auto rounded-md border border-input bg-background px-3 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="ALL">Todos los estados</option>
               <option value="CONFIRMED">Confirmados</option>
@@ -308,10 +308,10 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={pieData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+              <BarChart data={pieData} margin={{ top: 16, right: 12, left: -12, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis allowDecimals={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Bar dataKey="value" radius={[4, 4, 0, 0]}>
                   {pieData.map((entry, index) => (
