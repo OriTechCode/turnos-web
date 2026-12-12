@@ -494,7 +494,7 @@ export default function AttentionWorkspacePage() {
 
       {appointment.modality === "VIRTUAL" && videoOpen && (
         <Card className="border-teal-600/40 overflow-hidden">
-          <CardHeader className="py-3 bg-teal-500/10 border-b flex flex-row items-center justify-between">
+          <CardHeader className="py-3 bg-teal-500/10 border-b flex flex-wrap flex-row items-center justify-between gap-2">
             <CardTitle className="text-sm flex items-center gap-2 text-teal-700 dark:text-teal-300">
               <Video className="h-4 w-4" />
               Sala de Teleconsulta en Vivo (Whereby Embedded)
@@ -515,7 +515,7 @@ export default function AttentionWorkspacePage() {
                 Conectando sala segura de Whereby...
               </div>
             ) : videoRoomUrl ? (
-              <div className="w-full h-[420px] bg-black">
+              <div className="w-full h-[340px] sm:h-[420px] bg-black">
                 <iframe
                   src={videoRoomUrl}
                   title="Box de Teleconsulta TurnoSalud"

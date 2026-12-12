@@ -213,11 +213,15 @@ export function ProviderAgenda() {
 
       <div className="grid xl:grid-cols-12 gap-6 items-start">
         {/* Calendario Principal */}
-        <Card className="xl:col-span-8">
-          <CardContent className="p-4 sm:p-6">
+        <Card className="xl:col-span-8 min-w-0 overflow-hidden">
+          <CardContent className="p-3 sm:p-6 overflow-x-auto">
             <FullCalendar
               plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-              initialView="timeGridWeek"
+              initialView={
+                typeof window !== "undefined" && window.innerWidth < 640
+                  ? "timeGridDay"
+                  : "timeGridWeek"
+              }
               headerToolbar={{
                 left: "prev,next today",
                 center: "title",
