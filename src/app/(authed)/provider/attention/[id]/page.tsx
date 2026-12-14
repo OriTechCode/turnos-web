@@ -515,7 +515,7 @@ export default function AttentionWorkspacePage() {
                 Conectando sala segura de Whereby...
               </div>
             ) : videoRoomUrl ? (
-              <div className="w-full h-[340px] sm:h-[420px] bg-black">
+              <div className="w-full h-[460px] sm:h-[480px] bg-black">
                 <iframe
                   src={videoRoomUrl}
                   title="Box de Teleconsulta TurnoSalud"
@@ -733,10 +733,10 @@ export default function AttentionWorkspacePage() {
 
           {/* Prescripciones / Medicación */}
           <Card>
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
+            <CardHeader className="pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Pill className="h-4 w-4 text-primary" />
+                  <Pill className="h-4 w-4 text-primary shrink-0" />
                   Prescripción / Receta
                 </CardTitle>
                 <CardDescription>
@@ -744,7 +744,7 @@ export default function AttentionWorkspacePage() {
                 </CardDescription>
               </div>
               {canEdit && (
-                <Button variant="outline" size="sm" onClick={addPrescription} className="gap-1">
+                <Button variant="outline" size="sm" onClick={addPrescription} className="gap-1 w-full sm:w-auto shrink-0">
                   <Plus className="h-3.5 w-3.5" />
                   Agregar medicamento
                 </Button>
@@ -808,10 +808,15 @@ export default function AttentionWorkspacePage() {
           {/* Notas Privadas */}
           <Card className="border-amber-500/30">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <ShieldAlert className="h-4 w-4 text-amber-500" />
-                Notas Privadas del Profesional
-                <Badge variant="outline" className="text-[11px] font-normal ml-auto">
+              <CardTitle className="text-base flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <ShieldAlert className="h-4 w-4 text-amber-500 shrink-0" />
+                  Notas Privadas del Profesional
+                </span>
+                <Badge
+                  variant="outline"
+                  className="text-[11px] font-normal whitespace-nowrap shrink-0"
+                >
                   Oculto para el paciente
                 </Badge>
               </CardTitle>
