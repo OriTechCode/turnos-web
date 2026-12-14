@@ -72,7 +72,7 @@ export function VideoConsultationDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-4xl max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle className="flex items-center justify-between gap-2 pr-8">
+          <DialogTitle className="flex flex-wrap items-center justify-between gap-2 pr-8">
             <span className="flex items-center gap-2">
               <Video className="h-5 w-5 text-teal-600" />
               {title}
@@ -90,12 +90,12 @@ export function VideoConsultationDialog({
         </DialogHeader>
 
         {loading ? (
-          <div className="h-[460px] flex flex-col items-center justify-center gap-3 text-muted-foreground">
+          <div className="h-[340px] sm:h-[460px] flex flex-col items-center justify-center gap-3 text-muted-foreground">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <p className="text-sm">Preparando sala segura de Whereby...</p>
           </div>
         ) : roomUrl ? (
-          <div className="w-full h-[520px] rounded-lg overflow-hidden border bg-black">
+          <div className="w-full h-[460px] sm:h-[520px] rounded-lg overflow-hidden border bg-black">
             <iframe
               src={roomUrl}
               title="Teleconsulta TurnoSalud"
