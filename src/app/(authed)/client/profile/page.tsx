@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { UserCircle, Save } from "lucide-react";
+import { UserCircle, Save, KeyRound } from "lucide-react";
+import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
 
 const schema = z.object({
   firstName: z.string().min(2, "Ingresá tu nombre"),
@@ -25,6 +26,7 @@ type FormValues = z.infer<typeof schema>;
 export default function ClientProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [pwdOpen, setPwdOpen] = useState(false);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -152,6 +154,32 @@ export default function ClientProfilePage() {
           </form>
         </CardContent>
       </Card>
+
+      <Card className="mt-6">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <CardTitle className="text-base flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-primary" />
+              Seguridad de la Cuenta
+            </CardTitle>
+            <CardDescription>
+              Actualizá tu contraseña de acceso cuando lo necesites.
+            </CardDescription>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-1.5 w-full sm:w-auto shrink-0"
+            onClick={() => setPwdOpen(true)}
+          >
+            <KeyRound className="h-4 w-4" />
+            Cambiar contraseña
+          </Button>
+        </CardHeader>
+      </Card>
+
+      <ChangePasswordDialog open={pwdOpen} onOpenChange={setPwdOpen} />
     </div>
   );
 }
