@@ -17,7 +17,8 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { api } from "@/lib/api/apiClient";
 import { getSpecialties, type Specialty } from "@/lib/api/specialties";
-import { PenTool, Upload, Eraser, Trash2, Save, Check } from "lucide-react";
+import { PenTool, Upload, Eraser, Trash2, Save, Check, KeyRound } from "lucide-react";
+import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
 
 const schema = z.object({
   displayName: z.string().min(2, "Mínimo 2 caracteres"),
@@ -33,6 +34,7 @@ export default function ProfilePage() {
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
   const [signatureUrl, setSignatureUrl] = useState<string>("");
   const [hasDrawing, setHasDrawing] = useState(false);
+  const [pwdOpen, setPwdOpen] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
@@ -446,6 +448,32 @@ export default function ProfilePage() {
           </Button>
         </div>
       </form>
+
+      <Card>
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <CardTitle className="text-base flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-primary" />
+              Seguridad de la Cuenta
+            </CardTitle>
+            <CardDescription>
+              Si recibiste una contraseña inicial del administrador, podés cambiarla aquí por una clave propia.
+            </CardDescription>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-1.5 w-full sm:w-auto shrink-0"
+            onClick={() => setPwdOpen(true)}
+          >
+            <KeyRound className="h-4 w-4" />
+            Cambiar contraseña
+          </Button>
+        </CardHeader>
+      </Card>
+
+      <ChangePasswordDialog open={pwdOpen} onOpenChange={setPwdOpen} />
     </div>
   );
 }

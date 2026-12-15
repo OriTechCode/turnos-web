@@ -1,12 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/auth/auth.store";
 import { Button } from "@/components/ui/button";
 import { NotificationsBell } from "@/components/layout/NotificationsBell";
 import { BrandLogo } from "@/components/brand/BrandLogo";
-import { LogOut, Menu } from "lucide-react";
+import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
+import { KeyRound, LogOut, Menu } from "lucide-react";
 
 interface NavbarProps {
   onMenuClick?: () => void;
@@ -16,6 +18,7 @@ export function Navbar({ onMenuClick }: NavbarProps) {
   const router = useRouter();
   const me = useAuthStore((s) => s.me);
   const logout = useAuthStore((s) => s.logout);
+  const [pwdOpen, setPwdOpen] = useState(false);
 
   const homeHref =
     me?.role === "ADMIN"
@@ -65,6 +68,15 @@ export function Navbar({ onMenuClick }: NavbarProps) {
             <Button
               variant="outline"
               size="icon"
+              onClick={() => setPwdOpen(true)}
+              title="Cambiar contraseña"
+            >
+              <KeyRound className="h-4 w-4" />
+            </Button>
+
+            <Button
+              variant="outline"
+              size="icon"
               onClick={() => {
                 logout();
                 router.replace("/login");
@@ -76,6 +88,8 @@ export function Navbar({ onMenuClick }: NavbarProps) {
           </div>
         )}
       </div>
+
+      <ChangePasswordDialog open={pwdOpen} onOpenChange={setPwdOpen} />
     </header>
   );
 }

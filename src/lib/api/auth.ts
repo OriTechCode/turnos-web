@@ -19,3 +19,14 @@ export async function getMe() {
   const { data } = await api.get<JwtMe>("/auth/me");
   return data;
 }
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+) {
+  const { data } = await api.patch<{ ok: boolean; message: string }>(
+    "/auth/change-password",
+    { currentPassword, newPassword },
+  );
+  return data;
+}
