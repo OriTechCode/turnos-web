@@ -39,14 +39,14 @@ export default function AuthedLayout({ children }: { children: React.ReactNode }
   if (!token) return null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-muted/40">
+    <div className="min-h-screen md:h-screen md:overflow-hidden flex flex-col bg-muted/40">
       <Navbar onMenuClick={() => setMobileMenuOpen((v) => !v)} />
-      <div className="flex flex-1 min-w-0">
+      <div className="flex flex-1 min-w-0 min-h-0">
         <Sidebar
           mobileOpen={mobileMenuOpen}
           onClose={() => setMobileMenuOpen(false)}
         />
-        <main className="flex-1 min-w-0 p-4 sm:p-6 overflow-x-hidden md:overflow-y-auto md:h-[calc(100vh-64px)]">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 overflow-x-hidden md:overflow-y-auto">
           {children}
         </main>
       </div>

@@ -150,7 +150,7 @@ export function RescheduleDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <RefreshCw className="h-5 w-5 text-primary" />
@@ -180,58 +180,62 @@ export function RescheduleDialog({
               )}
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <Label>Elegí una fecha disponible</Label>
-                <span className="text-xs text-muted-foreground">Zona: {localTz}</span>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div className="md:col-span-6 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Label>Elegí una fecha disponible</Label>
+                </div>
+                <AvailableDateCalendar
+                  availableDays={availableDays}
+                  workingDays={workingDays}
+                  selectedDate={selectedDate}
+                  onSelectDate={setSelectedDate}
+                  loading={loadingDays}
+                  compact
+                />
               </div>
-              <AvailableDateCalendar
-                availableDays={availableDays}
-                workingDays={workingDays}
-                selectedDate={selectedDate}
-                onSelectDate={setSelectedDate}
-                loading={loadingDays}
-                compact
-              />
-            </div>
 
-            <div className="space-y-2">
-              <Label className="flex items-center gap-1.5">
-                <Clock className="h-4 w-4 text-primary" />
-                Horarios disponibles
-              </Label>
+              <div className="md:col-span-6 space-y-2 flex flex-col">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="flex items-center gap-1.5">
+                    <Clock className="h-4 w-4 text-primary" />
+                    Horarios disponibles
+                  </Label>
+                  <span className="text-[11px] text-muted-foreground">{localTz}</span>
+                </div>
 
-              {loadingDays || loadingSlots ? (
-                <div className="py-6 text-center text-sm text-muted-foreground">
-                  Buscando horarios libres...
-                </div>
-              ) : availableDays.length === 0 ? (
-                <div className="py-6 text-center text-sm text-muted-foreground rounded-md border border-dashed">
-                  No hay horarios disponibles en los próximos 60 días para este profesional.
-                </div>
-              ) : slots.length === 0 ? (
-                <div className="py-6 text-center text-sm text-muted-foreground rounded-md border border-dashed">
-                  No hay horarios disponibles para esta fecha. Elegí otro día resaltado en el calendario.
-                </div>
-              ) : (
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1">
-                  {slots.map((slot) => {
-                    const dt = DateTime.fromISO(slot.start);
-                    const isPicked = selectedSlot === slot.start;
-                    return (
-                      <Button
-                        key={slot.start}
-                        type="button"
-                        size="sm"
-                        variant={isPicked ? "default" : "outline"}
-                        onClick={() => setSelectedSlot(slot.start)}
-                      >
-                        {dt.toFormat("HH:mm")}
-                      </Button>
-                    );
-                  })}
-                </div>
-              )}
+                {loadingDays || loadingSlots ? (
+                  <div className="py-8 text-center text-sm text-muted-foreground rounded-md border border-dashed">
+                    Buscando horarios libres...
+                  </div>
+                ) : availableDays.length === 0 ? (
+                  <div className="py-8 text-center text-sm text-muted-foreground rounded-md border border-dashed">
+                    No hay horarios disponibles en los próximos 60 días para este profesional.
+                  </div>
+                ) : slots.length === 0 ? (
+                  <div className="py-8 text-center text-sm text-muted-foreground rounded-md border border-dashed">
+                    No hay horarios disponibles para esta fecha. Elegí otro día resaltado en el calendario.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1">
+                    {slots.map((slot) => {
+                      const dt = DateTime.fromISO(slot.start);
+                      const isPicked = selectedSlot === slot.start;
+                      return (
+                        <Button
+                          key={slot.start}
+                          type="button"
+                          size="sm"
+                          variant={isPicked ? "default" : "outline"}
+                          onClick={() => setSelectedSlot(slot.start)}
+                        >
+                          {dt.toFormat("HH:mm")}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
 
             {selectedSlot && (
