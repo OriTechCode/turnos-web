@@ -11,6 +11,7 @@ import { getApiErrorMessage } from "@/lib/api/apiClient";
 import { useAuthStore } from "@/lib/auth/auth.store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import {
   Card,
@@ -192,9 +193,9 @@ export default function LoginPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="login-password">Contraseña</Label>
-                <Input
+                <PasswordInput
                   id="login-password"
-                  type="password"
+                  autoComplete="current-password"
                   {...loginForm.register("password")}
                 />
                 {loginForm.formState.errors.password && (
@@ -283,9 +284,9 @@ export default function LoginPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="reg-password">Contraseña</Label>
-                  <Input
+                  <PasswordInput
                     id="reg-password"
-                    type="password"
+                    autoComplete="new-password"
                     {...registerForm.register("password")}
                   />
                   {registerForm.formState.errors.password && (
@@ -297,9 +298,9 @@ export default function LoginPage() {
 
                 <div className="space-y-1.5">
                   <Label htmlFor="reg-confirm">Confirmar</Label>
-                  <Input
+                  <PasswordInput
                     id="reg-confirm"
-                    type="password"
+                    autoComplete="new-password"
                     {...registerForm.register("confirmPassword")}
                   />
                   {registerForm.formState.errors.confirmPassword && (

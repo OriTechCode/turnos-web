@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -380,9 +381,8 @@ export default function AdminProvidersPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="prov-pass">Contraseña inicial</Label>
-              <Input
+              <PasswordInput
                 id="prov-pass"
-                type="password"
                 maxLength={100}
                 placeholder="Mínimo 6 caracteres"
                 value={provPassword}
