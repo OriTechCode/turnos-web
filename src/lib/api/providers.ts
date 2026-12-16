@@ -87,6 +87,11 @@ export async function addAvailabilityException(exception: { startAtLocal: string
   return data;
 }
 
+export async function deleteAvailabilityException(id: string) {
+  const { data } = await api.delete(`/providers/me/availability/exceptions/${id}`);
+  return data;
+}
+
 export async function createAdminProvider(payload: {
   email: string;
   password: string;

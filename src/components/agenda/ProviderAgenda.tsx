@@ -244,7 +244,7 @@ export function ProviderAgenda() {
           </CardContent>
         </Card>
 
-        {/* Tarjetas de Próximas Atenciones (inspirado en Escritorio Médico) */}
+        {/* Tarjetas de Próximas Atenciones */}
         <Card className="xl:col-span-4">
           <CardHeader className="pb-3 border-b">
             <CardTitle className="text-lg">Próximas Atenciones</CardTitle>

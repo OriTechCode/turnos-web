@@ -94,8 +94,12 @@ export function ClinicalReportPrintDialog({
       .filter(Boolean)
       .join(" · ");
 
-    const signatureImgHtml = appointment.provider?.signatureUrl
-      ? `<img src="${appointment.provider.signatureUrl}" alt="Firma del profesional" style="max-height:70px;max-width:220px;object-fit:contain;display:block;margin:0 auto 6px auto;" />`
+    const rawSig = appointment.provider?.signatureUrl || "";
+    const isSafeSignature = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(
+      rawSig,
+    );
+    const signatureImgHtml = isSafeSignature
+      ? `<img src="${rawSig}" alt="Firma del profesional" style="max-height:70px;max-width:220px;object-fit:contain;display:block;margin:0 auto 6px auto;" />`
       : `<div style="height:44px;"></div>`;
 
     const html = `<!DOCTYPE html>

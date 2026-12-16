@@ -2,8 +2,14 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { DateTime } from "luxon";
-import { getProviderSlots } from "@/lib/api/slots";
+import {
+  getProviderSlots,
+  getProviderAvailableDays,
+  type AvailableDayItem,
+} from "@/lib/api/slots";
 import { rescheduleAppointment } from "@/lib/api/appointments";
+import { getApiErrorMessage } from "@/lib/api/apiClient";
+import { AvailableDateCalendar } from "@/components/booking/AvailableDateCalendar";
 import {
   Dialog,
   DialogContent,
@@ -13,9 +19,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Calendar, Clock, RefreshCw } from "lucide-react";
+import { Clock, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 interface RescheduleDialogProps {
@@ -40,14 +45,11 @@ export function RescheduleDialog({
 }: RescheduleDialogProps) {
   const localTz = useMemo(() => DateTime.local().zoneName || "America/Argentina/Mendoza", []);
 
-  const quickDays = useMemo(() => {
-    const today = DateTime.now().setZone(localTz).startOf("day");
-    return Array.from({ length: 7 }, (_, i) => today.plus({ days: i + 1 }));
-  }, [localTz]);
+  const [selectedDate, setSelectedDate] = useState<string>("");
+  const [availableDays, setAvailableDays] = useState<AvailableDayItem[]>([]);
+  const [workingDays, setWorkingDays] = useState<number[]>([]);
+  const [loadingDays, setLoadingDays] = useState(false);
 
-  const [selectedDate, setSelectedDate] = useState<string>(
-    quickDays[0]?.toFormat("yyyy-MM-dd") || DateTime.now().plus({ days: 1 }).toFormat("yyyy-MM-dd"),
-  );
   const [slots, setSlots] = useState<Array<{ start: string; end: string }>>([]);
   const [selectedSlot, setSelectedSlot] = useState<string>("");
   const [loadingSlots, setLoadingSlots] = useState(false);
@@ -55,6 +57,47 @@ export function RescheduleDialog({
 
   useEffect(() => {
     if (!open || !appointment) return;
+    let cancelled = false;
+
+    async function loadDays() {
+      if (!appointment) return;
+      setLoadingDays(true);
+      setAvailableDays([]);
+      setWorkingDays([]);
+      setSlots([]);
+      setSelectedSlot("");
+      try {
+        const res = await getProviderAvailableDays({
+          providerId: appointment.providerId,
+          serviceId: appointment.serviceId,
+          days: 60,
+        });
+        if (cancelled) return;
+        setAvailableDays(res.availableDays || []);
+        setWorkingDays(res.workingDays || []);
+        if (res.availableDays?.length > 0) {
+          setSelectedDate(res.availableDays[0].date);
+        } else {
+          setSelectedDate("");
+        }
+      } catch {
+        if (!cancelled) {
+          setSelectedDate("");
+          toast.error("No se pudo consultar la agenda disponible");
+        }
+      } finally {
+        if (!cancelled) setLoadingDays(false);
+      }
+    }
+
+    loadDays();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, appointment]);
+
+  useEffect(() => {
+    if (!open || !appointment || !selectedDate) return;
     setSelectedSlot("");
     let cancelled = false;
 
@@ -99,7 +142,7 @@ export function RescheduleDialog({
       onOpenChange(false);
       onSuccess();
     } catch (error: any) {
-      toast.error(error.response?.data?.message || "No se pudo reagendar el turno");
+      toast.error(getApiErrorMessage(error, "No se pudo reagendar el turno"));
     } finally {
       setSubmitting(false);
     }
@@ -107,7 +150,7 @@ export function RescheduleDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <RefreshCw className="h-5 w-5 text-primary" />
@@ -138,44 +181,18 @@ export function RescheduleDialog({
             </div>
 
             <div className="space-y-2">
-              <Label>Próximos días</Label>
-              <div className="grid grid-cols-7 gap-1.5">
-                {quickDays.map((d) => {
-                  const key = d.toFormat("yyyy-MM-dd");
-                  const isSelected = selectedDate === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setSelectedDate(key)}
-                      className={`flex flex-col items-center rounded-md border p-2 text-xs transition-colors ${
-                        isSelected
-                          ? "border-primary bg-primary text-primary-foreground font-semibold"
-                          : "hover:bg-muted"
-                      }`}
-                    >
-                      <span className="uppercase text-[10px] opacity-80">
-                        {d.setLocale("es").toFormat("ccc").slice(0, 3)}
-                      </span>
-                      <span className="text-sm font-bold">{d.toFormat("dd")}</span>
-                    </button>
-                  );
-                })}
+              <div className="flex items-center justify-between gap-2">
+                <Label>Elegí una fecha disponible</Label>
+                <span className="text-xs text-muted-foreground">Zona: {localTz}</span>
               </div>
-
-              <div className="pt-1 flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                <Input
-                  type="date"
-                  value={selectedDate}
-                  min={DateTime.now().toFormat("yyyy-MM-dd")}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="max-w-[200px] h-8 text-xs"
-                />
-                <span className="text-xs text-muted-foreground ml-auto">
-                  Zona: {localTz}
-                </span>
-              </div>
+              <AvailableDateCalendar
+                availableDays={availableDays}
+                workingDays={workingDays}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                loading={loadingDays}
+                compact
+              />
             </div>
 
             <div className="space-y-2">
@@ -184,13 +201,17 @@ export function RescheduleDialog({
                 Horarios disponibles
               </Label>
 
-              {loadingSlots ? (
+              {loadingDays || loadingSlots ? (
                 <div className="py-6 text-center text-sm text-muted-foreground">
                   Buscando horarios libres...
                 </div>
+              ) : availableDays.length === 0 ? (
+                <div className="py-6 text-center text-sm text-muted-foreground rounded-md border border-dashed">
+                  No hay horarios disponibles en los próximos 60 días para este profesional.
+                </div>
               ) : slots.length === 0 ? (
                 <div className="py-6 text-center text-sm text-muted-foreground rounded-md border border-dashed">
-                  No hay horarios disponibles para esta fecha. Probá con otro día hábil.
+                  No hay horarios disponibles para esta fecha. Elegí otro día resaltado en el calendario.
                 </div>
               ) : (
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1">

@@ -170,7 +170,7 @@ export default function AttentionWorkspacePage() {
     ],
   );
 
-  // Auto-guardado con debounce (inspirado en Escritorio Médico)
+  // Auto-guardado con debounce para la ficha clínica en curso
   useEffect(() => {
     if (!hydratedRef.current || !data?.canEdit || !appointmentId) return;
 
@@ -321,7 +321,13 @@ export default function AttentionWorkspacePage() {
     );
   }
 
-  const { appointment, canEdit, editWindowEndsAt } = data;
+  const { appointment, canEdit, editWindowEndsAt, providerReadiness } = data;
+  const isProviderReady =
+    providerReadiness?.isReady ??
+    Boolean(
+      appointment.provider?.licenseNumber?.trim() &&
+        appointment.provider?.signatureUrl?.trim(),
+    );
   const clientProfile = appointment.client?.clientProfile;
   const patientName = clientProfile
     ? `${clientProfile.firstName} ${clientProfile.lastName}`.trim()
@@ -469,7 +475,12 @@ export default function AttentionWorkspacePage() {
                 size="sm"
                 className="gap-1.5"
                 onClick={() => handleManualSave(true)}
-                disabled={finalizing}
+                disabled={finalizing || !isProviderReady}
+                title={
+                  !isProviderReady
+                    ? "Completá tu Matrícula Profesional y Firma Digital en Mi Perfil para finalizar"
+                    : undefined
+                }
               >
                 <CheckCircle2 className="h-4 w-4" />
                 {appointment.status === "COMPLETED"
@@ -482,6 +493,32 @@ export default function AttentionWorkspacePage() {
           )}
         </div>
       </div>
+
+      {canEdit && !isProviderReady && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm text-amber-700 dark:text-amber-300">
+          <div className="flex items-start gap-2.5">
+            <ShieldAlert className="h-5 w-5 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold">Faltan datos obligatorios para finalizar la atención</p>
+              <p className="text-xs mt-0.5">
+                Debés cargar tu{" "}
+                {!appointment.provider?.licenseNumber?.trim() && <strong>Matrícula Profesional</strong>}
+                {!appointment.provider?.licenseNumber?.trim() && !appointment.provider?.signatureUrl?.trim() && " y "}
+                {!appointment.provider?.signatureUrl?.trim() && <strong>Firma Digital</strong>}{" "}
+                en Mi Perfil para poder cerrar la consulta y firmar el Informe PDF. Podés guardar borradores mientras tanto.
+              </p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            className="shrink-0 w-full sm:w-auto border-amber-500/50"
+            onClick={() => router.push("/provider/profile")}
+          >
+            Completar en Mi Perfil
+          </Button>
+        </div>
+      )}
 
       {!canEdit && (
         <div className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">

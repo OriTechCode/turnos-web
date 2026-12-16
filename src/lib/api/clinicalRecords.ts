@@ -73,6 +73,11 @@ export interface ClinicalRecordResponse {
   clinicalRecord: ClinicalRecord | null;
   canEdit: boolean;
   editWindowEndsAt: string | null;
+  providerReadiness?: {
+    hasLicense: boolean;
+    hasSignature: boolean;
+    isReady: boolean;
+  };
 }
 
 export interface PatientHistoryEntry {

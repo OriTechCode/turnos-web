@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { api } from "@/lib/api/apiClient";
+import { api, getApiErrorMessage } from "@/lib/api/apiClient";
 import { Clock, Plus, Settings, Video, Building2, DollarSign } from "lucide-react";
 import {
   Dialog,
@@ -21,10 +21,21 @@ import {
 } from "@/components/ui/dialog";
 
 const schema = z.object({
-  name: z.string().min(2, "Mínimo 2 caracteres"),
-  durationMinutes: z.coerce.number().min(5, "Mínimo 5 minutos"),
-  bufferMinutes: z.coerce.number().min(0, "No puede ser negativo").default(0),
-  price: z.coerce.number().min(0, "No puede ser negativo").optional(),
+  name: z.string().min(2, "Mínimo 2 caracteres").max(100, "Máximo 100 caracteres"),
+  durationMinutes: z.coerce
+    .number()
+    .min(5, "Mínimo 5 min")
+    .max(480, "Máximo 480 min"),
+  bufferMinutes: z.coerce
+    .number()
+    .min(0, "Mínimo 0 min")
+    .max(120, "Máximo 120 min")
+    .default(0),
+  price: z.coerce
+    .number()
+    .min(0, "No puede ser negativo")
+    .max(10000000, "Monto máximo excedido")
+    .optional(),
   allowVirtual: z.boolean().default(true),
 });
 type FormValues = z.infer<typeof schema>;
@@ -72,8 +83,8 @@ export default function ServicesPage() {
         allowVirtual: true,
       });
       fetchServices();
-    } catch {
-      toast.error("Error al crear servicio");
+    } catch (err: any) {
+      toast.error(getApiErrorMessage(err, "Error al crear servicio"));
     }
   }
 
@@ -120,11 +131,12 @@ export default function ServicesPage() {
             <DialogHeader>
               <DialogTitle>Crear Servicio</DialogTitle>
             </DialogHeader>
-            <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
+            <form noValidate className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
               <div className="space-y-2">
                 <Label htmlFor="name">Nombre del servicio</Label>
                 <Input
                   id="name"
+                  maxLength={100}
                   placeholder="Consulta Cardiológica"
                   {...form.register("name")}
                 />
@@ -141,8 +153,15 @@ export default function ServicesPage() {
                   <Input
                     id="durationMinutes"
                     type="number"
+                    min={5}
+                    max={480}
                     {...form.register("durationMinutes")}
                   />
+                  {form.formState.errors.durationMinutes && (
+                    <p className="text-xs text-destructive">
+                      {form.formState.errors.durationMinutes.message}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -150,13 +169,31 @@ export default function ServicesPage() {
                   <Input
                     id="bufferMinutes"
                     type="number"
+                    min={0}
+                    max={120}
                     {...form.register("bufferMinutes")}
                   />
+                  {form.formState.errors.bufferMinutes && (
+                    <p className="text-xs text-destructive">
+                      {form.formState.errors.bufferMinutes.message}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="price">Arancel ($)</Label>
-                  <Input id="price" type="number" {...form.register("price")} />
+                  <Input
+                    id="price"
+                    type="number"
+                    min={0}
+                    max={10000000}
+                    {...form.register("price")}
+                  />
+                  {form.formState.errors.price && (
+                    <p className="text-xs text-destructive">
+                      {form.formState.errors.price.message}
+                    </p>
+                  )}
                 </div>
               </div>
 
