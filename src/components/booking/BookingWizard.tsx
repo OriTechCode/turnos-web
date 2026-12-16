@@ -3,15 +3,21 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { getProviders, Provider, Service } from "@/lib/api/providers";
-import { getProviderSlots } from "@/lib/api/slots";
+import {
+  getProviderSlots,
+  getProviderAvailableDays,
+  type AvailableDayItem,
+} from "@/lib/api/slots";
 import { createAppointment } from "@/lib/api/appointments";
+import { getApiErrorMessage } from "@/lib/api/apiClient";
 import type { AppointmentModality } from "@/types/appointments";
+import { AvailableDateCalendar } from "@/components/booking/AvailableDateCalendar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
-import { Building2, Video } from "lucide-react";
+import { Building2, Video, Clock, CalendarX } from "lucide-react";
 
 export function BookingWizard() {
   const router = useRouter();
@@ -23,9 +29,11 @@ export function BookingWizard() {
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [selectedModality, setSelectedModality] =
     useState<AppointmentModality>("PRESENTIAL");
-  const [selectedDate, setSelectedDate] = useState<string>(
-    DateTime.local().plus({ days: 1 }).toFormat("yyyy-MM-dd"),
-  );
+  const [selectedDate, setSelectedDate] = useState<string>("");
+  const [availableDays, setAvailableDays] = useState<AvailableDayItem[]>([]);
+  const [workingDays, setWorkingDays] = useState<number[]>([]);
+  const [loadingDays, setLoadingDays] = useState(false);
+
   const [slots, setSlots] = useState<any[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<any | null>(null);
 
@@ -42,10 +50,54 @@ export function BookingWizard() {
     }
   }, [selectedService]);
 
+  // Al entrar al Paso 3, consultamos los días con disponibilidad real (próximos 60 días)
+  // y auto-seleccionamos el primer día libre para que el paciente nunca caiga en un día vacío.
   useEffect(() => {
-    if (step === 3 && selectedProvider && selectedService) {
+    if (step !== 3 || !selectedProvider || !selectedService) return;
+    let cancelled = false;
+
+    async function loadCalendar() {
+      setLoadingDays(true);
+      setAvailableDays([]);
+      setWorkingDays([]);
+      setSlots([]);
+      setSelectedSlot(null);
+      try {
+        const res = await getProviderAvailableDays({
+          providerId: selectedProvider!.id,
+          serviceId: selectedService!.id,
+          days: 60,
+        });
+        if (cancelled) return;
+        setAvailableDays(res.availableDays || []);
+        setWorkingDays(res.workingDays || []);
+        if (res.availableDays && res.availableDays.length > 0) {
+          setSelectedDate(res.availableDays[0].date);
+        } else {
+          setSelectedDate("");
+        }
+      } catch {
+        if (!cancelled) {
+          toast.error("Error al consultar la agenda disponible");
+          setSelectedDate("");
+        }
+      } finally {
+        if (!cancelled) setLoadingDays(false);
+      }
+    }
+
+    loadCalendar();
+    return () => {
+      cancelled = true;
+    };
+  }, [step, selectedProvider, selectedService]);
+
+  useEffect(() => {
+    if (step === 3 && selectedProvider && selectedService && selectedDate) {
       setSelectedSlot(null);
       loadSlots(selectedDate);
+    } else if (!selectedDate) {
+      setSlots([]);
     }
   }, [step, selectedDate, selectedProvider, selectedService]);
 
@@ -87,7 +139,7 @@ export function BookingWizard() {
       );
       router.push("/client/appointments");
     } catch (err: any) {
-      toast.error(err.response?.data?.message || "Error al reservar el turno");
+      toast.error(getApiErrorMessage(err, "Error al reservar el turno"));
     } finally {
       setLoading(false);
     }
@@ -264,30 +316,62 @@ export function BookingWizard() {
               </div>
             </div>
 
-            <div className="flex flex-col md:flex-row gap-8 pt-2">
-              <div className="md:w-1/3 space-y-2">
-                <p className="text-sm font-medium text-muted-foreground">Fecha</p>
-                <input
-                  type="date"
-                  value={selectedDate}
-                  min={DateTime.local().toFormat("yyyy-MM-dd")}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="w-full border rounded-md p-3 bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+              <div className="lg:col-span-5 space-y-2">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Elegí una fecha disponible
+                </p>
+                <AvailableDateCalendar
+                  availableDays={availableDays}
+                  workingDays={workingDays}
+                  selectedDate={selectedDate}
+                  onSelectDate={setSelectedDate}
+                  loading={loadingDays}
                 />
               </div>
-              <div className="md:w-2/3 space-y-2">
-                <p className="text-sm font-medium text-muted-foreground">
-                  Horarios disponibles
-                </p>
-                {loadingSlots ? (
-                  <div className="text-muted-foreground">Buscando horarios...</div>
+
+              <div className="lg:col-span-7 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
+                    <Clock className="h-4 w-4 text-primary" />
+                    {selectedDate
+                      ? (() => {
+                          const label = DateTime.fromISO(selectedDate)
+                            .setLocale("es")
+                            .toFormat("cccc dd 'de' LLLL");
+                          return `Horarios para el ${label}`;
+                        })()
+                      : "Horarios disponibles"}
+                  </p>
+                  {!loadingSlots && slots.length > 0 && (
+                    <Badge variant="secondary" className="text-xs font-normal">
+                      {slots.length} {slots.length === 1 ? "libre" : "libres"}
+                    </Badge>
+                  )}
+                </div>
+
+                {loadingDays || loadingSlots ? (
+                  <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                    Buscando horarios disponibles...
+                  </div>
+                ) : availableDays.length === 0 ? (
+                  <div className="rounded-lg border border-dashed p-6 text-center space-y-2">
+                    <CalendarX className="h-8 w-8 text-muted-foreground/60 mx-auto" />
+                    <p className="text-sm font-medium">Sin disponibilidad próxima</p>
+                    <p className="text-xs text-muted-foreground">
+                      {workingDays.length === 0
+                        ? "Este profesional todavía no configuró sus días y horarios de atención."
+                        : "Todos los horarios de los próximos 60 días están ocupados o bloqueados."}
+                    </p>
+                  </div>
                 ) : slots.length > 0 ? (
-                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
                     {slots.map((slot, i) => {
                       const timeStr = DateTime.fromISO(slot.start).toFormat("HH:mm");
                       return (
                         <Button
                           key={i}
+                          type="button"
                           variant={
                             selectedSlot?.start === slot.start
                               ? "default"
@@ -302,8 +386,8 @@ export function BookingWizard() {
                     })}
                   </div>
                 ) : (
-                  <div className="text-muted-foreground bg-muted p-4 rounded-md text-sm">
-                    No hay horarios disponibles para esta fecha. Probá con un día hábil (Lunes a Viernes).
+                  <div className="text-muted-foreground bg-muted/50 border border-dashed p-6 rounded-lg text-sm text-center">
+                    No quedan horarios libres para esta fecha. Elegí otro día resaltado en el calendario.
                   </div>
                 )}
               </div>
