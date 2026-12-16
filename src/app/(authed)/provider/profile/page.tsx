@@ -15,17 +15,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { api } from "@/lib/api/apiClient";
+import { api, getApiErrorMessage } from "@/lib/api/apiClient";
 import { getSpecialties, type Specialty } from "@/lib/api/specialties";
-import { PenTool, Upload, Eraser, Trash2, Save, Check, KeyRound } from "lucide-react";
+import { IANA_TIMEZONES } from "@/lib/constants/timezones";
+import { Badge } from "@/components/ui/badge";
+import { PenTool, Upload, Eraser, Trash2, Save, Check, KeyRound, Lock, AlertTriangle } from "lucide-react";
 import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
 
 const schema = z.object({
-  displayName: z.string().min(2, "Mínimo 2 caracteres"),
+  displayName: z.string().min(2, "Mínimo 2 caracteres").max(100, "Máximo 100 caracteres"),
   specialtyId: z.string().optional(),
-  licenseNumber: z.string().max(60).optional(),
+  licenseNumber: z
+    .string()
+    .max(40, "Máximo 40 caracteres")
+    .refine((v) => v.trim().length >= 3, {
+      message: "La matrícula profesional es obligatoria (mín. 3 caracteres)",
+    }),
   timeZone: z.string().min(2, "Zona horaria es requerida"),
-  bio: z.string().max(500).optional(),
+  bio: z.string().max(500, "Máximo 500 caracteres").optional(),
 });
 type FormValues = z.infer<typeof schema>;
 
@@ -35,6 +42,7 @@ export default function ProfilePage() {
   const [signatureUrl, setSignatureUrl] = useState<string>("");
   const [hasDrawing, setHasDrawing] = useState(false);
   const [pwdOpen, setPwdOpen] = useState(false);
+  const [licenseLocked, setLicenseLocked] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
@@ -57,19 +65,23 @@ export default function ProfilePage() {
 
         if (profileRes?.data) {
           const data = profileRes.data;
+          const savedLicense = (data.licenseNumber || "").trim();
+          setLicenseLocked(savedLicense.length > 0);
           form.reset({
             displayName: data.displayName || "",
             specialtyId: data.specialtyId || data.specialty?.id || "",
-            licenseNumber: data.licenseNumber || "",
+            licenseNumber: savedLicense,
             timeZone:
               data.timeZone ||
-              Intl.DateTimeFormat().resolvedOptions().timeZone,
+              Intl.DateTimeFormat().resolvedOptions().timeZone ||
+              "America/Argentina/Mendoza",
             bio: data.bio || "",
           });
           setSignatureUrl(data.signatureUrl || "");
         } else {
           form.reset({
-            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            licenseNumber: "",
+            timeZone: "America/Argentina/Mendoza",
           });
         }
       } catch {
@@ -198,19 +210,19 @@ export default function ProfilePage() {
 
   async function onSubmit(values: FormValues) {
     try {
+      const cleanLicense = values.licenseNumber.trim();
       await api.post("/providers/me/profile", {
         displayName: values.displayName.trim(),
         specialtyId: values.specialtyId || "",
-        licenseNumber: values.licenseNumber?.trim() || "",
+        licenseNumber: cleanLicense,
         timeZone: values.timeZone.trim(),
         bio: values.bio?.trim() || "",
         signatureUrl: signatureUrl || "",
       });
+      if (cleanLicense) setLicenseLocked(true);
       toast.success("Perfil y firma guardados correctamente");
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.message || "Error al guardar el perfil",
-      );
+      toast.error(getApiErrorMessage(err, "Error al guardar el perfil"));
     }
   }
 
@@ -223,19 +235,34 @@ export default function ProfilePage() {
   const watchedName = form.watch("displayName");
   const watchedLicense = form.watch("licenseNumber");
   const watchedSpecId = form.watch("specialtyId");
+  const watchedTz = form.watch("timeZone");
   const selectedSpecName =
     specialties.find((s) => s.id === watchedSpecId)?.name || "";
+  const isMissingReadiness = !licenseLocked || !signatureUrl;
 
   return (
-    <div className="max-w-3xl mx-auto py-6 space-y-6">
+    <div className="max-w-3xl mx-auto py-4 sm:py-6 space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Mi Perfil Profesional</h1>
-        <p className="text-muted-foreground mt-1">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Mi Perfil Profesional</h1>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">
           Configurá tus datos públicos, matrícula y firma digital para los informes PDF.
         </p>
       </div>
 
-      <form className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
+      {isMissingReadiness && (
+        <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-300">
+          <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-semibold">Perfil incompleto para finalizar consultas</p>
+            <p className="text-xs mt-0.5">
+              Para poder finalizar atenciones clínicas y emitir informes médicos en PDF debés registrar tu{" "}
+              <strong>Matrícula Profesional</strong> y cargar tu <strong>Firma Digital</strong>.
+            </p>
+          </div>
+        </div>
+      )}
+
+      <form noValidate className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
         <Card>
           <CardHeader>
             <CardTitle>Datos Profesionales</CardTitle>
@@ -249,6 +276,7 @@ export default function ProfilePage() {
                 <Label htmlFor="displayName">Nombre a mostrar</Label>
                 <Input
                   id="displayName"
+                  maxLength={100}
                   placeholder="Ej. Dr. Carlos Gómez"
                   {...form.register("displayName")}
                 />
@@ -260,12 +288,31 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="licenseNumber">Matrícula Profesional</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="licenseNumber">Matrícula Profesional *</Label>
+                  {licenseLocked && (
+                    <Badge variant="outline" className="text-[10px] py-0 gap-1 text-muted-foreground">
+                      <Lock className="h-2.5 w-2.5" /> No modificable
+                    </Badge>
+                  )}
+                </div>
                 <Input
                   id="licenseNumber"
+                  maxLength={40}
+                  disabled={licenseLocked}
+                  className={licenseLocked ? "opacity-75 cursor-not-allowed bg-muted/40" : ""}
                   placeholder="Ej. M.P. 14.520"
                   {...form.register("licenseNumber")}
                 />
+                {licenseLocked ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    Por trazabilidad médico-legal, la matrícula no puede modificarse una vez registrada.
+                  </p>
+                ) : form.formState.errors.licenseNumber ? (
+                  <p className="text-xs text-destructive">
+                    {form.formState.errors.licenseNumber.message}
+                  </p>
+                ) : null}
               </div>
             </div>
 
@@ -288,11 +335,20 @@ export default function ProfilePage() {
 
               <div className="space-y-2">
                 <Label htmlFor="timeZone">Zona Horaria (IANA)</Label>
-                <Input
+                <select
                   id="timeZone"
-                  placeholder="America/Argentina/Mendoza"
                   {...form.register("timeZone")}
-                />
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {watchedTz && !IANA_TIMEZONES.some((t) => t.value === watchedTz) && (
+                    <option value={watchedTz}>{watchedTz}</option>
+                  )}
+                  {IANA_TIMEZONES.map((tz) => (
+                    <option key={tz.value} value={tz.value}>
+                      {tz.label}
+                    </option>
+                  ))}
+                </select>
                 {form.formState.errors.timeZone && (
                   <p className="text-xs text-destructive">
                     {form.formState.errors.timeZone.message}
@@ -306,10 +362,16 @@ export default function ProfilePage() {
               <textarea
                 id="bio"
                 rows={2}
+                maxLength={500}
                 placeholder="Especialidad, formación o enfoque de atención..."
                 {...form.register("bio")}
                 className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
+              {form.formState.errors.bio && (
+                <p className="text-xs text-destructive">
+                  {form.formState.errors.bio.message}
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>

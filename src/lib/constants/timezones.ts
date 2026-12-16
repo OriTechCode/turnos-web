@@ -1,0 +1,17 @@
+export const IANA_TIMEZONES = [
+  { value: "America/Argentina/Mendoza", label: "Argentina — Mendoza (UTC-3)" },
+  { value: "America/Argentina/Buenos_Aires", label: "Argentina — Buenos Aires (UTC-3)" },
+  { value: "America/Argentina/Cordoba", label: "Argentina — Córdoba (UTC-3)" },
+  { value: "America/Argentina/Salta", label: "Argentina — Salta (UTC-3)" },
+  { value: "America/Argentina/Tucuman", label: "Argentina — Tucumán (UTC-3)" },
+  { value: "America/Argentina/Ushuaia", label: "Argentina — Ushuaia (UTC-3)" },
+  { value: "America/Santiago", label: "Chile — Santiago" },
+  { value: "America/Montevideo", label: "Uruguay — Montevideo (UTC-3)" },
+  { value: "America/Asuncion", label: "Paraguay — Asunción" },
+  { value: "America/Sao_Paulo", label: "Brasil — São Paulo" },
+  { value: "America/Lima", label: "Perú — Lima (UTC-5)" },
+  { value: "America/Bogota", label: "Colombia — Bogotá (UTC-5)" },
+  { value: "America/Mexico_City", label: "México — Ciudad de México" },
+  { value: "Europe/Madrid", label: "España — Madrid" },
+  { value: "UTC", label: "UTC (Tiempo Universal Coordinado)" },
+] as const;

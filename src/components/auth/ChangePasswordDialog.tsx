@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { changePassword } from "@/lib/api/auth";
+import { getApiErrorMessage } from "@/lib/api/apiClient";
 import {
   Dialog,
   DialogContent,
@@ -72,7 +73,7 @@ export function ChangePasswordDialog({
       onOpenChange(false);
     } catch (err: any) {
       toast.error(
-        err.response?.data?.message || "No se pudo actualizar la contraseña",
+        getApiErrorMessage(err, "No se pudo actualizar la contraseña"),
       );
     }
   }
@@ -90,7 +91,7 @@ export function ChangePasswordDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
+        <form noValidate className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
           <div className="space-y-1.5">
             <Label htmlFor="currentPassword">Contraseña actual</Label>
             <Input

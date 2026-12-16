@@ -7,6 +7,7 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { login, register as registerUser, getMe } from "@/lib/api/auth";
 import { upsertMyClientProfile } from "@/lib/api/clients";
+import { getApiErrorMessage } from "@/lib/api/apiClient";
 import { useAuthStore } from "@/lib/auth/auth.store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,12 +31,20 @@ type LoginValues = z.infer<typeof loginSchema>;
 
 const registerSchema = z
   .object({
-    firstName: z.string().min(2, "Ingresá tu nombre"),
-    lastName: z.string().min(2, "Ingresá tu apellido"),
-    document: z.string().optional(),
-    email: z.string().email("Correo inválido"),
-    password: z.string().min(6, "Mínimo 6 caracteres"),
-    confirmPassword: z.string().min(6, "Confirmá tu contraseña"),
+    firstName: z.string().min(2, "Ingresá tu nombre").max(80, "Máximo 80 caracteres"),
+    lastName: z.string().min(2, "Ingresá tu apellido").max(80, "Máximo 80 caracteres"),
+    document: z
+      .string()
+      .transform((v) => v.replace(/[\s.]/g, "").trim())
+      .refine((v) => /^\d{7,9}$/.test(v), {
+        message: "Ingresá un DNI válido (7 a 9 dígitos numéricos)",
+      })
+      .refine((v) => !/^(\d)\1{4,}$/.test(v), {
+        message: "Ingresá un número de DNI válido",
+      }),
+    email: z.string().email("Correo inválido").max(150),
+    password: z.string().min(6, "Mínimo 6 caracteres").max(100),
+    confirmPassword: z.string().min(6, "Confirmá tu contraseña").max(100),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Las contraseñas no coinciden",
@@ -71,9 +80,12 @@ export default function LoginPage() {
 
       toast.success("¡Bienvenido a TurnoSalud!");
       router.replace(target);
-    } catch {
+    } catch (err: any) {
       toast.error("Error al iniciar sesión", {
-        description: "Revisá tus credenciales e intentá de nuevo.",
+        description: getApiErrorMessage(
+          err,
+          "Revisá tus credenciales e intentá de nuevo.",
+        ),
       });
     }
   }
@@ -87,10 +99,15 @@ export default function LoginPage() {
         await upsertMyClientProfile({
           firstName: values.firstName.trim(),
           lastName: values.lastName.trim(),
-          document: values.document?.trim() || undefined,
+          document: values.document.replace(/[\s.]/g, "").trim(),
         });
-      } catch {
-        // Si falla el perfil inicial, el usuario igualmente queda registrado
+      } catch (profileErr: any) {
+        toast.warning(
+          getApiErrorMessage(
+            profileErr,
+            "Cuenta creada, pero completá tu DNI desde Mi Perfil.",
+          ),
+        );
       }
 
       const me = await getMe();
@@ -100,9 +117,10 @@ export default function LoginPage() {
       router.replace("/client/booking");
     } catch (error: any) {
       toast.error("No se pudo crear la cuenta", {
-        description:
-          error.response?.data?.message ||
+        description: getApiErrorMessage(
+          error,
           "Verificá si el correo ya está registrado.",
+        ),
       });
     }
   }
@@ -153,6 +171,7 @@ export default function LoginPage() {
         <CardContent>
           {mode === "login" ? (
             <form
+              noValidate
               className="space-y-4"
               onSubmit={loginForm.handleSubmit(onLoginSubmit)}
             >
@@ -196,6 +215,7 @@ export default function LoginPage() {
             </form>
           ) : (
             <form
+              noValidate
               className="space-y-3.5"
               onSubmit={registerForm.handleSubmit(onRegisterSubmit)}
             >
@@ -230,12 +250,19 @@ export default function LoginPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="reg-document">DNI (opcional)</Label>
+                <Label htmlFor="reg-document">DNI</Label>
                 <Input
                   id="reg-document"
-                  placeholder="Ej. 40123456"
+                  inputMode="numeric"
+                  maxLength={9}
+                  placeholder="Ej. 40123456 (sin puntos)"
                   {...registerForm.register("document")}
                 />
+                {registerForm.formState.errors.document && (
+                  <p className="text-xs text-destructive">
+                    {registerForm.formState.errors.document.message}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">

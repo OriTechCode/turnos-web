@@ -11,12 +11,33 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+export function getApiErrorMessage(err: any, fallback: string): string {
+  const msg = err?.response?.data?.message;
+  if (Array.isArray(msg)) {
+    const joined = msg.filter(Boolean).join(" · ");
+    if (joined) return joined;
+  }
+  if (typeof msg === "string" && msg.trim()) {
+    return msg.trim();
+  }
+  return fallback;
+}
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      useAuthStore.getState().logout();
-      window.location.href = "/login";
+      const url = String(error.config?.url || "");
+      const isAuthEndpoint =
+        url.includes("/auth/login") ||
+        url.includes("/auth/register") ||
+        url.includes("/auth/change-password");
+      if (!isAuthEndpoint && typeof window !== "undefined") {
+        useAuthStore.getState().logout();
+        if (!window.location.pathname.startsWith("/login")) {
+          window.location.href = "/login";
+        }
+      }
     }
     return Promise.reject(error);
   }

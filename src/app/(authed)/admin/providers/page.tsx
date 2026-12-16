@@ -32,6 +32,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { getApiErrorMessage } from "@/lib/api/apiClient";
+import { IANA_TIMEZONES } from "@/lib/constants/timezones";
 import {
   User,
   MapPin,
@@ -65,10 +67,16 @@ export default function AdminProvidersPage() {
   const [provSpecialtyId, setProvSpecialtyId] = useState("");
   const [provTimeZone, setProvTimeZone] = useState("America/Argentina/Mendoza");
   const [creatingProvider, setCreatingProvider] = useState(false);
+  const [provErrors, setProvErrors] = useState<{
+    displayName?: string;
+    email?: string;
+    password?: string;
+  }>({});
 
   // Modal Nueva Especialidad
   const [specialtyModalOpen, setSpecialtyModalOpen] = useState(false);
   const [specName, setSpecName] = useState("");
+  const [specError, setSpecError] = useState<string | null>(null);
   const [creatingSpecialty, setCreatingSpecialty] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -93,10 +101,18 @@ export default function AdminProvidersPage() {
 
   const handleCreateProvider = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!provDisplayName.trim() || !provEmail.trim() || provPassword.length < 6) {
-      toast.error("Completá nombre, email y contraseña (mín. 6 caracteres)");
-      return;
+    const errs: { displayName?: string; email?: string; password?: string } = {};
+    if (provDisplayName.trim().length < 2) {
+      errs.displayName = "Ingresá el nombre profesional (mín. 2 caracteres)";
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(provEmail.trim())) {
+      errs.email = "Ingresá un correo electrónico válido";
+    }
+    if (provPassword.length < 6) {
+      errs.password = "La contraseña debe tener al menos 6 caracteres";
+    }
+    setProvErrors(errs);
+    if (Object.keys(errs).length > 0) return;
 
     setCreatingProvider(true);
     try {
@@ -113,9 +129,10 @@ export default function AdminProvidersPage() {
       setProvEmail("");
       setProvPassword("");
       setProvSpecialtyId("");
+      setProvErrors({});
       loadData();
     } catch (err: any) {
-      toast.error(err.response?.data?.message || "No se pudo crear el profesional");
+      toast.error(getApiErrorMessage(err, "No se pudo crear el profesional"));
     } finally {
       setCreatingProvider(false);
     }
@@ -124,9 +141,10 @@ export default function AdminProvidersPage() {
   const handleCreateSpecialty = async (e: React.FormEvent) => {
     e.preventDefault();
     if (specName.trim().length < 2) {
-      toast.error("Ingresá un nombre de especialidad válido");
+      setSpecError("Ingresá un nombre de especialidad (mín. 2 caracteres)");
       return;
     }
+    setSpecError(null);
 
     setCreatingSpecialty(true);
     try {
@@ -137,9 +155,10 @@ export default function AdminProvidersPage() {
       toast.success("Especialidad agregada");
       setSpecialtyModalOpen(false);
       setSpecName("");
+      setSpecError(null);
       loadData();
     } catch (err: any) {
-      toast.error(err.response?.data?.message || "No se pudo crear la especialidad");
+      toast.error(getApiErrorMessage(err, "No se pudo crear la especialidad"));
     } finally {
       setCreatingSpecialty(false);
     }
@@ -323,16 +342,22 @@ export default function AdminProvidersPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleCreateProvider} className="space-y-4">
+          <form noValidate onSubmit={handleCreateProvider} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="prov-name">Nombre Profesional</Label>
               <Input
                 id="prov-name"
+                maxLength={100}
                 placeholder="Ej. Dr. Lucas Martínez"
                 value={provDisplayName}
-                onChange={(e) => setProvDisplayName(e.target.value)}
-                required
+                onChange={(e) => {
+                  setProvDisplayName(e.target.value);
+                  if (provErrors.displayName) setProvErrors((p) => ({ ...p, displayName: undefined }));
+                }}
               />
+              {provErrors.displayName && (
+                <p className="text-xs text-destructive">{provErrors.displayName}</p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -340,11 +365,17 @@ export default function AdminProvidersPage() {
               <Input
                 id="prov-email"
                 type="email"
+                maxLength={150}
                 placeholder="dr.martinez@turnosalud.com"
                 value={provEmail}
-                onChange={(e) => setProvEmail(e.target.value)}
-                required
+                onChange={(e) => {
+                  setProvEmail(e.target.value);
+                  if (provErrors.email) setProvErrors((p) => ({ ...p, email: undefined }));
+                }}
               />
+              {provErrors.email && (
+                <p className="text-xs text-destructive">{provErrors.email}</p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -352,12 +383,17 @@ export default function AdminProvidersPage() {
               <Input
                 id="prov-pass"
                 type="password"
+                maxLength={100}
                 placeholder="Mínimo 6 caracteres"
                 value={provPassword}
-                onChange={(e) => setProvPassword(e.target.value)}
-                required
-                minLength={6}
+                onChange={(e) => {
+                  setProvPassword(e.target.value);
+                  if (provErrors.password) setProvErrors((p) => ({ ...p, password: undefined }));
+                }}
               />
+              {provErrors.password && (
+                <p className="text-xs text-destructive">{provErrors.password}</p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -379,11 +415,18 @@ export default function AdminProvidersPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="prov-tz">Zona Horaria (IANA)</Label>
-              <Input
+              <select
                 id="prov-tz"
                 value={provTimeZone}
                 onChange={(e) => setProvTimeZone(e.target.value)}
-              />
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {IANA_TIMEZONES.map((tz) => (
+                  <option key={tz.value} value={tz.value}>
+                    {tz.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <DialogFooter>
@@ -415,16 +458,22 @@ export default function AdminProvidersPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleCreateSpecialty} className="space-y-4">
+          <form noValidate onSubmit={handleCreateSpecialty} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="spec-name">Nombre de la especialidad</Label>
               <Input
                 id="spec-name"
+                maxLength={80}
                 placeholder="Ej. Traumatología"
                 value={specName}
-                onChange={(e) => setSpecName(e.target.value)}
-                required
+                onChange={(e) => {
+                  setSpecName(e.target.value);
+                  if (specError) setSpecError(null);
+                }}
               />
+              {specError && (
+                <p className="text-xs text-destructive">{specError}</p>
+              )}
               {specName.trim() && (
                 <p className="text-xs text-muted-foreground">
                   Slug generado: <code>{slugify(specName)}</code>
